@@ -4,7 +4,7 @@ import requests
 
 from app import log_setup
 
-_STATUS_URL = "https://crimson-dog-44043.zap.cloud/status"
+_STATUS_URL = "https://idiotshavefun.de/status"
 _TIMEOUT = 8
 _INTERVAL = 300
 _RETRY_DELAY = 15

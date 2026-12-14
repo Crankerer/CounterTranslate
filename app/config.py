@@ -3,7 +3,7 @@ from datetime import date
 
 from . import log_setup as _log_setup
 
-DEFAULT_API_URL = "https://crimson-dog-44043.zap.cloud/v1/chat/completions"
+DEFAULT_API_URL = "https://idiotshavefun.de/v1/chat/completions"
 # Run without reasoning (llm.py sends reasoning_effort "none") and, via the
 # proxy, on the Fast tier. Measured on 2026-10-25 against the proxy:
 #   gpt-6-luna + Fast  0.95 s  99 %  $0.11 per 1000 messages  <- default
