@@ -1,9 +1,15 @@
 import os, json, tempfile, threading, time
 from datetime import date
+from urllib.parse import urlsplit
 
 from . import log_setup as _log_setup
 
 DEFAULT_API_URL = "https://idiotshavefun.de/v1/chat/completions"
+
+# Former homes of the proxy. A gpt_api naming one of them is the proxy, not a
+# custom API: load_config clears it so DEFAULT_API_URL applies (green status
+# dot, Fast tier, status checks) before the old host's redirect is shut down.
+_OLD_PROXY_HOSTS = ("crimson-dog-44043.zap.cloud",)
 # Run without reasoning (llm.py sends reasoning_effort "none") and, via the
 # proxy, on the Fast tier. Measured on 2026-10-25 against the proxy:
 #   gpt-6-luna + Fast  0.95 s  99 %  $0.11 per 1000 messages  <- default
@@ -52,6 +58,15 @@ _RETIRED_MODELS = {
 def is_retired(model: str, today: date | None = None) -> bool:
     shutdown = _RETIRED_MODELS.get((model or "").strip().lower())
     return shutdown is not None and (today or date.today()) >= shutdown
+
+
+def is_old_proxy_url(url: str) -> bool:
+    """True if url points at a former proxy host (any scheme, case or path)."""
+    try:
+        host = (urlsplit((url or "").strip()).hostname or "").rstrip(".")
+    except ValueError:
+        return False
+    return host in _OLD_PROXY_HOSTS
 
 # Guards save_config so two writers can never interleave.
 _SAVE_LOCK = threading.Lock()
@@ -180,7 +195,13 @@ def load_config(path: str, write_back: bool = True) -> dict:
             cfg["log_path"] = norm_lp
             changed = True
 
-    # 5) Replace a retired model
+    # 5) Clear a former proxy URL, so it counts as the proxy again. Must run
+    #    before step 6, which treats an empty gpt_api as the proxy.
+    if is_old_proxy_url(cfg.get("gpt_api") or ""):
+        cfg["gpt_api"] = ""
+        changed = True
+
+    # 6) Replace a retired model
     #    The proxy's model isn't user-selectable (the settings hide the field
     #    when no custom URL is set), so keep proxy configs on DEFAULT_MODEL —
     #    this is also how a default-model change reaches existing installs.
@@ -190,13 +211,13 @@ def load_config(path: str, write_back: bool = True) -> dict:
         cfg["gpt_model"] = DEFAULT_MODEL
         changed = True
 
-    # 6) Drop keys that are no longer used
+    # 7) Drop keys that are no longer used
     for key in _REMOVED_KEYS:
         if key in cfg:
             del cfg[key]
             changed = True
 
-    # 7) Write back the migrated config if anything changed
+    # 8) Write back the migrated config if anything changed
     if changed and write_back:
         try:
             save_config(path, cfg)
