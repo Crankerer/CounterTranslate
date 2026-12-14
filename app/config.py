@@ -10,12 +10,17 @@ DEFAULT_API_URL = "https://idiotshavefun.de/v1/chat/completions"
 # custom API: load_config clears it so DEFAULT_API_URL applies (green status
 # dot, Fast tier, status checks) before the old host's redirect is shut down.
 _OLD_PROXY_HOSTS = ("crimson-dog-44043.zap.cloud",)
+
 # Run without reasoning (llm.py sends reasoning_effort "none") and, via the
-# proxy, on the Fast tier. Measured on 2026-10-25 against the proxy:
+# proxy, on the Fast tier. Measured on 2026-10-25 against the proxy
+# (old host):
 #   gpt-6-luna + Fast  0.95 s  99 %  $0.11 per 1000 messages  <- default
 #   gpt-4.1-mini       0.87 s  97 %  $0.21  (shut down 2027-01-14)
 #   gpt-5.6-terra      1.10 s 100 %  $1.09  (same quality, 10x the price)
 #   gpt-5-nano         1.14 s  87 %  $0.03  (echoed/mistranslated; 2026-12-11)
+# Re-measured on 2026-12-14 after the proxy moved to idiotshavefun.de
+# (HTTP/1.1 keep-alive, 60 s idle timeout): gpt-6-luna + Fast 0.97 s median
+# on a reused connection, 1.39 s on a new one; same quality.
 # Check _RETIRED_MODELS and the price per message before picking a new one.
 DEFAULT_MODEL = "gpt-6-luna"
 
